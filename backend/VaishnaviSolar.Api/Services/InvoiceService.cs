@@ -257,6 +257,11 @@ public class InvoiceService
         return prefix.Remove(match.Index, match.Length).Insert(match.Index, padded);
     }
 
+    // Quotations and proformas: a prefix without '#' is used exactly as typed (e.g. "VS043/2026-27"),
+    // with no running number appended. Returns null when the prefix has no '#'.
+    public static string? FormatNumberedPrefix(string prefix, int number) =>
+        prefix.Contains('#') ? FormatInvoiceNumber(prefix, number) : null;
+
     public async Task<Invoice> ConvertQuotationToInvoiceAsync(int quotationId)
     {
         var quotation = await _db.Quotations

@@ -20,12 +20,26 @@ public class QuotationService
             ?? throw new InvalidOperationException("Customer not found");
 
         var company = await _db.Companies.FirstAsync();
-        // Skip numbers already taken (e.g. the counter was set back in Settings) instead of failing to save.
-        while (await _db.Quotations.AnyAsync(q => q.QuotationNumber == InvoiceService.FormatInvoiceNumber(company.QuotationPrefix, company.NextQuotationNumber)))
-            company.NextQuotationNumber += 1;
+        var number = dto.QuotationNumber?.Trim();
+        if (string.IsNullOrEmpty(number))
+        {
+            if (company.QuotationPrefix.Contains('#'))
+            {
+                // Skip numbers already taken (e.g. the counter was set back in Settings) instead of failing to save.
+                while (await _db.Quotations.AnyAsync(q => q.QuotationNumber == InvoiceService.FormatNumberedPrefix(company.QuotationPrefix, company.NextQuotationNumber)))
+                    company.NextQuotationNumber += 1;
+                number = InvoiceService.FormatNumberedPrefix(company.QuotationPrefix, company.NextQuotationNumber)!;
+            }
+            else
+            {
+                number = company.QuotationPrefix.Trim();
+            }
+        }
+        if (await _db.Quotations.AnyAsync(q => q.QuotationNumber == number))
+            throw new InvalidOperationException($"Quotation number {number} is already used. Please enter a different number.");
         var quotation = new Quotation
         {
-            QuotationNumber = InvoiceService.FormatInvoiceNumber(company.QuotationPrefix, company.NextQuotationNumber),
+            QuotationNumber = number,
             Date = dto.Date,
             ValidUntil = dto.ValidUntil,
             CustomerId = dto.CustomerId,

@@ -79,7 +79,13 @@ export class QuotationFormComponent implements OnInit {
   ngOnInit(): void {
     const idParam = this.route.snapshot.paramMap.get('id');
     this.customerService.getAll().subscribe((c) => (this.customers = c));
-    this.companyService.get().subscribe((co) => (this.companyState = co.state));
+    this.companyService.get().subscribe((co) => {
+      this.companyState = co.state;
+      // A prefix without '#' is the number itself; prefill it so it can be adjusted before saving.
+      if (!idParam && co.quotationPrefix && !co.quotationPrefix.includes('#') && !this.form.get('quotationNumber')?.value) {
+        this.form.patchValue({ quotationNumber: co.quotationPrefix.trim() });
+      }
+    });
     this.itemService.getAll(undefined, true).subscribe((i) => (this.items = i));
 
     if (idParam && this.route.snapshot.url.some((s) => s.path === 'edit')) {
@@ -239,7 +245,7 @@ export class QuotationFormComponent implements OnInit {
     this.saving = true;
     const value = this.form.getRawValue();
     const dto = {
-      quotationNumber: this.editId ? value.quotationNumber : undefined,
+      quotationNumber: value.quotationNumber?.trim() || undefined,
       customerId: value.customerId,
       date: value.date,
       validUntil: value.validUntil,

@@ -17,12 +17,26 @@ public class ProformaInvoiceService
     public async Task<ProformaInvoice> CreateProformaInvoiceAsync(ProformaInvoiceUpsertDto dto)
     {
         var company = await _db.Companies.FirstAsync();
-        // Skip numbers already taken (e.g. the counter was set back in Settings) instead of failing to save.
-        while (await _db.ProformaInvoices.AnyAsync(p => p.ProformaNumber == InvoiceService.FormatInvoiceNumber(company.ProformaPrefix, company.NextProformaNumber)))
-            company.NextProformaNumber += 1;
+        var number = dto.ProformaNumber?.Trim();
+        if (string.IsNullOrEmpty(number))
+        {
+            if (company.ProformaPrefix.Contains('#'))
+            {
+                // Skip numbers already taken (e.g. the counter was set back in Settings) instead of failing to save.
+                while (await _db.ProformaInvoices.AnyAsync(p => p.ProformaNumber == InvoiceService.FormatNumberedPrefix(company.ProformaPrefix, company.NextProformaNumber)))
+                    company.NextProformaNumber += 1;
+                number = InvoiceService.FormatNumberedPrefix(company.ProformaPrefix, company.NextProformaNumber)!;
+            }
+            else
+            {
+                number = company.ProformaPrefix.Trim();
+            }
+        }
+        if (await _db.ProformaInvoices.AnyAsync(p => p.ProformaNumber == number))
+            throw new InvalidOperationException($"Proforma invoice number {number} is already used. Please enter a different number.");
         var proforma = new ProformaInvoice
         {
-            ProformaNumber = InvoiceService.FormatInvoiceNumber(company.ProformaPrefix, company.NextProformaNumber)
+            ProformaNumber = number
         };
         await ApplyDetailsAsync(proforma, dto, company);
 

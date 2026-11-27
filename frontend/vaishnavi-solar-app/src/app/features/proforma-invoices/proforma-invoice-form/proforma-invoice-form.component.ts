@@ -85,7 +85,13 @@ export class ProformaInvoiceFormComponent implements OnInit {
   ngOnInit(): void {
     const idParam = this.route.snapshot.paramMap.get('id');
     this.itemService.getAll(undefined, true).subscribe((i) => (this.items = i));
-    this.companyService.get().subscribe((c) => (this.companyState = c.state));
+    this.companyService.get().subscribe((c) => {
+      this.companyState = c.state;
+      // A prefix without '#' is the number itself; prefill it so it can be adjusted before saving.
+      if (!idParam && c.proformaPrefix && !c.proformaPrefix.includes('#') && !this.form.get('proformaNumber')?.value) {
+        this.form.patchValue({ proformaNumber: c.proformaPrefix.trim() });
+      }
+    });
 
     if (idParam && this.route.snapshot.url.some((s) => s.path === 'edit')) {
       this.editId = Number(idParam);
@@ -286,7 +292,7 @@ export class ProformaInvoiceFormComponent implements OnInit {
     const value = this.form.getRawValue();
     const proformaDate = value.proformaDate || new Date();
     const dto = {
-        proformaNumber: this.editId ? value.proformaNumber : undefined,
+        proformaNumber: value.proformaNumber?.trim() || undefined,
         customerId: value.customerId,
         proformaDate,
         notes: value.notes,
