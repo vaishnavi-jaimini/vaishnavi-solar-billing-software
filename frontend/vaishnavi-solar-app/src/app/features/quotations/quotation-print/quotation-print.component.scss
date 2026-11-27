@@ -281,3 +281,23 @@
     }
   }
 }
+
+// Printed text is 15px throughout; document titles are larger.
+@media print {
+  .invoice-sheet,
+  .invoice-sheet * {
+    font-size: 15px !important;
+  }
+  .invoice-sheet .invoice-title {
+    font-size: 24px !important;
+  }
+  // Column widths follow the content so amounts and codes never split mid-number; only words wrap.
+  .invoice-sheet .items-table {
+    table-layout: auto;
+
+    th, td {
+      word-wrap: normal;
+      overflow-wrap: normal;
+    }
+  }
+}
