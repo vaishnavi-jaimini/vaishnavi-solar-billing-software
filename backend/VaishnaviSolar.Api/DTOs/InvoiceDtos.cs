@@ -72,7 +72,7 @@ public class InvoiceItemInputDto
 
 public class InvoiceUpsertDto
 {
-    // Only used when editing; new invoices always take the next number from company settings.
+    // Optional; when empty a new invoice takes its number from the invoice prefix in company settings.
     public string? InvoiceNumber { get; set; }
     public int CustomerId { get; set; }
     public DateTime InvoiceDate { get; set; } = DateTime.UtcNow;

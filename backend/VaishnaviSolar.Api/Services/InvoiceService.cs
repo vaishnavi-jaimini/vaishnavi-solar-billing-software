@@ -40,18 +40,36 @@ public class InvoiceService
     public async Task<Invoice> CreateInvoiceAsync(InvoiceUpsertDto dto)
     {
         var company = await _db.Companies.FirstAsync();
-        // Skip numbers already taken (e.g. the counter was set back in Settings) instead of failing to save.
-        while (await _db.Invoices.AnyAsync(i => i.InvoiceNumber == FormatInvoiceNumber(company.InvoicePrefix, company.NextInvoiceNumber)))
-            company.NextInvoiceNumber += 1;
+        var number = dto.InvoiceNumber?.Trim();
+        var usesCounter = false;
+        if (string.IsNullOrEmpty(number))
+        {
+            if (company.InvoicePrefix.Contains('#'))
+            {
+                // Skip numbers already taken (e.g. the counter was set back in Settings) instead of failing to save.
+                while (await _db.Invoices.AnyAsync(i => i.InvoiceNumber == FormatInvoiceNumber(company.InvoicePrefix, company.NextInvoiceNumber)))
+                    company.NextInvoiceNumber += 1;
+                number = FormatInvoiceNumber(company.InvoicePrefix, company.NextInvoiceNumber);
+                usesCounter = true;
+            }
+            else
+            {
+                // A prefix without '#' (e.g. "VS/027/2026-27") is the invoice number itself, with nothing appended.
+                number = company.InvoicePrefix.Trim();
+            }
+        }
+        if (await _db.Invoices.AnyAsync(i => i.InvoiceNumber == number))
+            throw new InvalidOperationException($"Invoice number {number} is already used. Please enter a different number.");
         var invoice = new Invoice
         {
-            InvoiceNumber = FormatInvoiceNumber(company.InvoicePrefix, company.NextInvoiceNumber),
+            InvoiceNumber = number,
             Status = InvoiceStatus.Unpaid
         };
         await ApplyDetailsAsync(invoice, dto, company);
 
         _db.Invoices.Add(invoice);
-        company.NextInvoiceNumber += 1;
+        if (usesCounter)
+            company.NextInvoiceNumber += 1;
 
         await _db.SaveChangesAsync();
         return invoice;

@@ -93,7 +93,13 @@ export class InvoiceFormComponent implements OnInit {
   ngOnInit(): void {
     const idParam = this.route.snapshot.paramMap.get('id');
     this.itemService.getAll(undefined, true).subscribe((i) => (this.items = i));
-    this.companyService.get().subscribe((c) => (this.companyState = c.state));
+    this.companyService.get().subscribe((c) => {
+      this.companyState = c.state;
+      // A prefix without '#' is the number itself; prefill it so it can be adjusted before saving.
+      if (!idParam && c.invoicePrefix && !c.invoicePrefix.includes('#') && !this.form.get('invoiceNumber')?.value) {
+        this.form.patchValue({ invoiceNumber: c.invoicePrefix.trim() });
+      }
+    });
 
     if (idParam && this.route.snapshot.url.some((s) => s.path === 'edit')) {
       this.editId = Number(idParam);
@@ -296,7 +302,7 @@ export class InvoiceFormComponent implements OnInit {
     const value = this.form.getRawValue();
     const invoiceDate = value.invoiceDate || new Date();
     const dto = {
-        invoiceNumber: this.editId ? value.invoiceNumber : undefined,
+        invoiceNumber: value.invoiceNumber?.trim() || undefined,
         customerId: value.customerId,
         invoiceDate,
         notes: value.notes,
