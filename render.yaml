@@ -6,10 +6,10 @@ services:
     dockerContext: ./backend
     plan: free
     envVars:
-      # Free Render Postgres expires every 30 days; vaishnavi-solar-db-3 replaced db-2 on 2026-11-18 (created in the dashboard).
+      # Free Render Postgres expires every 30 days; vaishnavi-solar-db-4 replaced the expired db-3 on 2026-12-21, restored from the 2026-11-18 backup (created in the dashboard).
       - key: DATABASE_URL
         fromDatabase:
-          name: vaishnavi-solar-db-3
+          name: vaishnavi-solar-db-4
           property: connectionString
       - key: FRONTEND_ORIGIN
         value: https://vaishnavi-solar-app.onrender.com
